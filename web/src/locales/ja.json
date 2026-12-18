@@ -7733,7 +7733,6 @@
   "Nothing repeats in these days": "この期間に繰り返すものはありません",
   "Pause reminders": "リマインダーを一時停止",
   "Projects and labels": "プロジェクトとラベル",
-  "Repeating tasks": "繰り返しタスク",
   "Search projects and labels": "プロジェクトとラベルを検索",
   "Set away": "不在を設定",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "{series, plural, other {#件の繰り返しタスク}}の{occurrences, plural, other {#回}}をスキップ",
@@ -8299,5 +8298,8 @@
   "Introduction": "紹介文",
   "App colour": "アプリの色",
   "Use the app colour": "アプリの色を使う",
-  "The name beside the logo is one line.": "ロゴの横の名前は1行です。"
+  "The name beside the logo is one line.": "ロゴの横の名前は1行です。",
+  "Workspaces, projects and labels": "ワークスペース、プロジェクト、ラベル",
+  "Search workspaces, projects and labels": "ワークスペース、プロジェクト、ラベルを検索",
+  "Applies to": "適用対象"
 }

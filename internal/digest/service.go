@@ -293,7 +293,8 @@ func (s *Service) handle(ctx context.Context, st Settings, act action, date stri
 }
 
 // awayQuiet reports whether the user's away period pauses reminders on their
-// logical today at now, in the zone the user's devices reported (SetUserZone,
+// logical today at now and covers everything: a period with Only lets the
+// digest go out (away-workspaces D3), in the zone the user's devices reported (SetUserZone,
 // the one reminders read), else the digest's own.
 func (s *Service) awayQuiet(ctx context.Context, st Settings, now time.Time) (bool, error) {
 	prefs, err := s.sync.Get(ctx, st.UserID, "user_prefs", "me")
@@ -309,7 +310,7 @@ func (s *Service) awayQuiet(ctx context.Context, st Settings, now time.Time) (bo
 			loc = reported
 		}
 	}
-	return opsync.QuietOn(prefs.String("away"), LogicalDay(now, loc, DayStart(prefs.String("day_start")))), nil
+	return opsync.QuietEverywhere(prefs.String("away"), LogicalDay(now, loc, DayStart(prefs.String("day_start")))), nil
 }
 
 // recipient is the account's address and whether it may receive mail

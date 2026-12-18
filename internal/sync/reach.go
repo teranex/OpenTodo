@@ -78,6 +78,14 @@ func (s *Service) partition(ctx context.Context, r *reach, userID string) (*Part
 	return p, nil
 }
 
+// Partition places the account's projects and tasks in its workspaces, read
+// without the reach: for the server's jobs that hold an away period's
+// reminders (away-workspaces D4). Deleted rows are included, so a task whose
+// project is in the Trash is still placed.
+func (s *Service) Partition(ctx context.Context, userID string) (*Partition, error) {
+	return s.buildPartition(ctx, userID)
+}
+
 // buildPartition reads the placement of the account without the reach,
 // deleted projects and tasks included.
 func (s *Service) buildPartition(ctx context.Context, userID string) (*Partition, error) {

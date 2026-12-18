@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "Bu günlerde hiçbir şey tekrarlanmıyor",
   "Pause reminders": "Hatırlatıcıları duraklat",
   "Projects and labels": "Projeler ve etiketler",
-  "Repeating tasks": "Tekrarlanan görevler",
   "Search projects and labels": "Proje ve etiket ara",
   "Set away": "Uzakta olarak ayarla",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "{series, plural, one {# tekrarlanan görevin} other {# tekrarlanan görevin}} {occurrences, plural, one {# tekrarını} other {# tekrarını}} atlar",
@@ -8299,5 +8298,8 @@
   "Introduction": "Giriş",
   "App colour": "Uygulama rengi",
   "Use the app colour": "Uygulama rengini kullan",
-  "The name beside the logo is one line.": "Logonun yanındaki ad tek satırdır."
+  "The name beside the logo is one line.": "Logonun yanındaki ad tek satırdır.",
+  "Workspaces, projects and labels": "Çalışma alanları, projeler ve etiketler",
+  "Search workspaces, projects and labels": "Çalışma alanı, proje ve etiket ara",
+  "Applies to": "Uygulandığı yer"
 }

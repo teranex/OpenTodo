@@ -100,3 +100,41 @@ func TestReachLimitsReadsAndWrites(t *testing.T) {
 		t.Fatalf("an empty reach lists %d tasks", len(list))
 	}
 }
+
+// Partition places the account's tasks for the server's away holds
+// (away-workspaces D4), read without a reach: a task in a workspace's project,
+// its subtask, a task of the workspace without a project, and the default
+// workspace's tasks.
+func TestPartitionOfAnAccount(t *testing.T) {
+	ctx := context.Background()
+	s := newTestService(t)
+	if _, err := s.db.Exec(`INSERT INTO users(id,email,name,password_hash,created_at) VALUES('u1','u1@example.com','u1','h',1)`); err != nil {
+		t.Fatal(err)
+	}
+	work, err := s.CreateWorkspace(ctx, "u1", WorkspaceInput{Name: new("Work")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := `"` + work.ID + `"`
+	if _, err := s.ApplyStrict(ctx, "u1", []Op{
+		op("1", "project", "pw", "name", `"Clients"`, 1, "d"), op("2", "project", "pw", "workspace_id", w, 1, "d"),
+		op("3", "task", "tw", "title", `"Report"`, 1, "d"), op("4", "task", "tw", "project_id", `"pw"`, 1, "d"),
+		op("5", "task", "tsub", "title", `"Outline"`, 1, "d"), op("6", "task", "tsub", "parent_id", `"tw"`, 1, "d"),
+		op("7", "task", "tinbox", "title", `"Timesheet"`, 1, "d"), op("8", "task", "tinbox", "workspace_id", w, 1, "d"),
+		op("9", "task", "th", "title", `"Call mum"`, 1, "d"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.Partition(WithReach(ctx, []string{work.ID}), "u1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]string{"tw": work.ID, "tsub": work.ID, "tinbox": work.ID, "th": p.Default} {
+		if got := p.Task(id); got != want {
+			t.Errorf("Task(%s) = %s, want %s", id, got, want)
+		}
+	}
+	if p.Default == work.ID || p.Default == "" {
+		t.Fatalf("default = %q", p.Default)
+	}
+}

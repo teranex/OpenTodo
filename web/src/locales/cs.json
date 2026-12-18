@@ -4400,7 +4400,6 @@
   "Repeat rule": "Pravidlo opakování",
   "Repeating events are read-only for now": "Opakované události jsou zatím jen pro čtení",
   "Repeating occurrences": "Opakující se výskyty",
-  "Repeating tasks": "Opakované úkoly",
   "Repeating tasks keep a date": "Opakující se úkoly si drží datum",
   "Repeating tasks shown up to {date}": "Opakující se úkoly zobrazené do {date}",
   "Repeats": "Opakuje se",
@@ -8299,5 +8298,8 @@
   "Introduction": "Úvod",
   "App colour": "Barva aplikace",
   "Use the app colour": "Použít barvu aplikace",
-  "The name beside the logo is one line.": "Název vedle loga je na jednom řádku."
+  "The name beside the logo is one line.": "Název vedle loga je na jednom řádku.",
+  "Workspaces, projects and labels": "Pracovní prostory, projekty a štítky",
+  "Search workspaces, projects and labels": "Hledat pracovní prostory, projekty a štítky",
+  "Applies to": "Platí pro"
 }

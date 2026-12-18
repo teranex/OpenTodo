@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "An diesen Tagen wiederholt sich nichts",
   "Pause reminders": "Erinnerungen pausieren",
   "Projects and labels": "Projekte und Labels",
-  "Repeating tasks": "Wiederkehrende Aufgaben",
   "Search projects and labels": "Projekte und Labels suchen",
   "Set away": "Abwesenheit setzen",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Überspringt {occurrences, plural, one {# Termin} other {# Termine}} von {series, plural, one {# wiederkehrenden Aufgabe} other {# wiederkehrenden Aufgaben}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Einleitung",
   "App colour": "App-Farbe",
   "Use the app colour": "App-Farbe verwenden",
-  "The name beside the logo is one line.": "Der Name neben dem Logo ist eine Zeile."
+  "The name beside the logo is one line.": "Der Name neben dem Logo ist eine Zeile.",
+  "Workspaces, projects and labels": "Arbeitsbereiche, Projekte und Labels",
+  "Search workspaces, projects and labels": "Arbeitsbereiche, Projekte und Labels suchen",
+  "Applies to": "Gilt für"
 }

@@ -9,9 +9,11 @@ import (
 // `ot away <from> <to>` and `ot away --end` (OpenSpec change away-periods,
 // design D5): set an away period through POST /api/v1/away, which skips the
 // repeating tasks' occurrences in it and pauses reminders unless
-// --keep-reminders, or end it through DELETE /api/v1/away.
+// --keep-reminders, or end it through DELETE /api/v1/away. The global
+// --workspace narrows the period to that workspace only when it is given on the
+// command line, never from OPENTODO_WORKSPACE or the profile (away-workspaces D5).
 
-const awayUsage = "ot away <from> <to> [--project <ref>]... [--label <ref>]... [--keep-reminders]\not away --end"
+const awayUsage = "ot away <from> <to> [--workspace <ref>] [--project <ref>]... [--label <ref>]... [--keep-reminders]\not away --end"
 
 func cmdAway(a *App, ctx context.Context, g *globalFlags, args []string) error {
 	fs := a.flagSet("away", g)
@@ -25,7 +27,7 @@ func cmdAway(a *App, ctx context.Context, g *globalFlags, args []string) error {
 		return a.helpOr("away", err)
 	}
 	if *end {
-		if len(pos) > 0 || len(projects) > 0 || len(labels) > 0 || *keep {
+		if len(pos) > 0 || len(projects) > 0 || len(labels) > 0 || *keep || g.workspace != "" {
 			return usageErr("usage: %s", awayUsage)
 		}
 		c, _, err := a.connect(g)
@@ -58,6 +60,17 @@ func cmdAway(a *App, ctx context.Context, g *globalFlags, args []string) error {
 		return err
 	}
 	body := map[string]any{"from": days[0], "to": days[1], "pauseReminders": !*keep}
+	if g.workspace != "" {
+		list, err := c.workspaces(ctx)
+		if err != nil {
+			return err
+		}
+		ws, err := resolveWorkspace(list, g.workspace)
+		if err != nil {
+			return err
+		}
+		body["workspaces"] = []string{ws.id}
+	}
 	if len(projects) > 0 {
 		ps, err := c.projects(ctx)
 		if err != nil {

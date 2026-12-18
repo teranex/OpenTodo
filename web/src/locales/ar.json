@@ -4277,7 +4277,6 @@
   "Repeat rule": "قاعدة التكرار",
   "Repeating events are read-only for now": "الأحداث المتكررة للقراءة فقط حاليًا",
   "Repeating occurrences": "التكرارات",
-  "Repeating tasks": "المهام المتكررة",
   "Repeating tasks keep a date": "تحتفظ المهام المتكررة بتاريخ",
   "Repeating tasks shown up to {date}": "تُعرض المهام المتكررة حتى {date}",
   "Repeats": "تتكرر",
@@ -8299,5 +8298,8 @@
   "Introduction": "مقدمة",
   "App colour": "لون التطبيق",
   "Use the app colour": "استخدام لون التطبيق",
-  "The name beside the logo is one line.": "الاسم بجانب الشعار سطر واحد."
+  "The name beside the logo is one line.": "الاسم بجانب الشعار سطر واحد.",
+  "Workspaces, projects and labels": "مساحات العمل والمشاريع والوسوم",
+  "Search workspaces, projects and labels": "البحث عن مساحات عمل ومشاريع ووسوم",
+  "Applies to": "ينطبق على"
 }

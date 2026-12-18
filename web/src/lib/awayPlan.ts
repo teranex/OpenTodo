@@ -1,4 +1,5 @@
-// The skips of an away period (OpenSpec change away-periods, design D1, D2):
+// The skips of an away period (OpenSpec changes away-periods, design D1, D2, and
+// away-workspaces, design D1):
 // pure planning over local rows, loaded with the Away dialog. Each covered
 // series with a calendar rule has every occurrence dated in the period, from its
 // current one on, skipped as "Skip this occurrence" skips it (planActOn: the
@@ -6,6 +7,7 @@
 // derived id). A completion-relative series due in the period moves to the day
 // after it, and a habit also gets the skipped record of that date. The
 // server's port is internal/sync/away_plan.go.
+import { inScope, type AwayScope, type WorkspaceOfTask } from './away'
 import { addDaysISO } from './dates'
 import { occurrenceId } from './ids'
 import type { Change } from './ops'
@@ -13,8 +15,7 @@ import { currentOccurrence, isOccurrenceRecord, moveDates, occurrenceFields, rec
 import { isActionable, planActOn } from './seriesPlan'
 import type { Task } from './types'
 
-/** What an away period covers (D2): every series, or those in the projects or with the labels chosen. */
-export type AwayScope = { all: true } | { all: false; projects: readonly string[]; labels: readonly string[] }
+export { inScope, type AwayScope, type WorkspaceOfTask }
 
 /** Whether `task` is an open series an away period may cover. */
 export function isOpenSeries(task: Task): boolean {
@@ -30,13 +31,13 @@ export interface AwayWhose {
 /**
  * Whether the scope covers the series. A person's time away never moves a
  * teammate's work: a series assigned to someone else is never covered, and one in
- * a shared project only when that project is chosen. The server's is AwayScope.covers.
+ * a shared project only when that project is chosen, also when its workspace is.
+ * The server's is AwayScope.covers.
  */
-export function covers(scope: AwayScope, task: Task, whose: AwayWhose = { me: null, shared: () => false }): boolean {
+export function covers(scope: AwayScope, task: Task, whose: AwayWhose = { me: null, shared: () => false }, workspaceOf?: WorkspaceOfTask): boolean {
   if (task.assignee_id && task.assignee_id !== whose.me) return false
   if (task.project_id && whose.shared(task.project_id)) return !scope.all && scope.projects.includes(task.project_id)
-  if (scope.all) return true
-  return (!!task.project_id && scope.projects.includes(task.project_id)) || task.labels.some((l) => scope.labels.includes(l))
+  return inScope(scope, task, workspaceOf)
 }
 
 export interface SeriesSkips {
@@ -138,18 +139,19 @@ export interface AwaySeriesRow {
 /**
  * The skips of the period over every covered series. `rowsOf` gives a series'
  * lineage rows; `canEdit` excludes a series the user may not edit (a viewer);
- * `whose` keeps other people's work out (covers).
+ * `whose` keeps other people's work out (covers); `workspaceOf` places a series
+ * for a scope with workspaces.
  */
 export function planAway(
   tasks: readonly Task[], scope: AwayScope, from: string, to: string, rowsOf: (seriesId: string) => readonly Task[],
-  canEdit: (task: Task) => boolean, now: number, today: string, whose?: AwayWhose,
+  canEdit: (task: Task) => boolean, now: number, today: string, whose?: AwayWhose, workspaceOf?: WorkspaceOfTask,
 ): AwayPlan {
   const changes: Change[] = []
   let occurrences = 0
   let series = 0
   const rows: AwaySeriesRow[] = []
   for (const task of tasks) {
-    if (!isOpenSeries(task) || !covers(scope, task, whose) || !canEdit(task)) continue
+    if (!isOpenSeries(task) || !covers(scope, task, whose, workspaceOf) || !canEdit(task)) continue
     const s = planSeriesAway(task, from, to, rowsOf(task.id), now, today)
     if (s.skipped === 0) continue
     changes.push(...s.changes)

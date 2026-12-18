@@ -98,13 +98,16 @@ export interface LabelChipProps {
   color: string
   /** With a handler, a remove control follows the name (the label picker's chips). */
   onRemove?: () => void
+  /** A mark before the name, for a choice that is not a label (a workspace's picture, away-workspaces D6). */
+  leading?: ReactNode
   className?: string
 }
 
 /** A label's name on a soft fill, with an optional remove button. */
-export function LabelChip({ name, color, onRemove, className }: LabelChipProps) {
+export function LabelChip({ name, color, onRemove, leading, className }: LabelChipProps) {
   return (
     <span className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-chip border border-transparent bg-hue-soft px-1.5 py-px text-meta text-hue${className ? ` ${className}` : ''}`} data-label-chip data-hue={hueFor(color)}>
+      {leading}
       <span className="truncate">{name}</span>
       {onRemove && (
         // The touch rule's 44 px minimum would blow the chip up to a box: the button stays

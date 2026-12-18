@@ -28,7 +28,8 @@ import { othersTasksShown, upcomingStartsWithToday } from './userPrefs'
 import { reminderSoundOn } from './reminderSoundPref'
 import { dayPartsOn } from './dayParts'
 import { orderRank } from './viewOrder'
-import { heldAway, inQuietProject, type ProjectLink } from './reminderWatcher'
+import { awayWorkspaceOf, heldAway, inQuietProject, type ProjectLink } from './reminderWatcher'
+import type { WorkspaceOfTask } from './away'
 import { nextFireAt } from './repeatReminder'
 import { syncQuickAddReply } from './shellQuickAdd'
 import { currentUserId } from './sharing'
@@ -63,7 +64,7 @@ const DEBOUNCE_MS = 500
  * The reminders the shell should schedule: live, not dismissed, firing in the next 7
  * days, on an open task outside any trashed or archived project (OpenSpec `reminders`).
  */
-export function shellReminders(reminders: readonly Reminder[], tasks: readonly Task[], now: number, opts: { titles: boolean; encrypted: boolean; away?: string; silent?: boolean }, projects: readonly ProjectLink[] = []): ShellReminder[] {
+export function shellReminders(reminders: readonly Reminder[], tasks: readonly Task[], now: number, opts: { titles: boolean; encrypted: boolean; away?: string; workspaceOf?: WorkspaceOfTask; silent?: boolean }, projects: readonly ProjectLink[] = []): ShellReminder[] {
   const byId = new Map(tasks.map((task) => [task.id, task]))
   const projectById = new Map(projects.map((p) => [p.id, p]))
   const out: ShellReminder[] = []
@@ -74,8 +75,9 @@ export function shellReminders(reminders: readonly Reminder[], tasks: readonly T
     const r = next === null ? stored : { ...stored, fire_at: next }
     if (r.deleted_at || r.fire_at == null || r.fire_at < now || r.fire_at > now + WEEK_MS) continue
     if (r.dismissed_at != null && r.dismissed_at >= r.fire_at) continue
-    if (heldAway(opts.away, r.fire_at)) continue
     const task = byId.get(r.task_id)
+    // Away (away-periods D4): with Only, only the covered tasks' reminders (away-workspaces D3).
+    if (heldAway(opts.away, r.fire_at, task, opts.workspaceOf)) continue
     if (!task || task.deleted_at || task.completed_at) continue
     if (inQuietProject(task.project_id, projectById)) continue
     const item: ShellReminder = { id: r.id, taskId: r.task_id, fireAt: r.fire_at }
@@ -478,7 +480,8 @@ export async function publishReminders(now = Date.now()): Promise<ShellPermissio
   if (!on || (enc.enabled && !enc.unlocked)) return scheduleReminders([])
   const [reminders, tasks, projects, titles, prefs] = await Promise.all([db.reminders.toArray(), db.tasks.toArray(), db.projects.toArray(), shellTitlesEnabled(), db.userPrefs.get('me')])
   // A kept subtask fires no reminder (keep-open-subtasks D3).
-  const list = shellReminders(reminders, withoutKept(tasks), now, { titles, encrypted: enc.enabled, away: prefs?.away, silent: !reminderSoundOn(prefs) }, projects)
+  const workspaceOf = await awayWorkspaceOf(prefs?.away, () => projects, () => tasks)
+  const list = shellReminders(reminders, withoutKept(tasks), now, { titles, encrypted: enc.enabled, away: prefs?.away, workspaceOf, silent: !reminderSoundOn(prefs) }, projects)
   const permission = await scheduleReminders(list)
   if (!list.length || !shellVisible()) return permission
   if (permission === 'denied') await autoOffShellNotifications()

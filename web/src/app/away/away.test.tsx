@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 // Away on screen (OpenSpec change away-periods, "While away" and "Set an away
 // period"): Today's meta, End now, the dialog's preview and Set away with one
-// Undo, and the palette command.
+// Undo, and the palette command; a whole workspace in Only (away-workspaces).
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../lib/db'
 import { occurrenceId } from '../../lib/ids'
-import { createTask, mutate, resetDeviceId, updateTask } from '../../lib/ops'
+import { createProject, createTask, mutate, resetDeviceId, updateTask } from '../../lib/ops'
 import { undoBatch } from '../../lib/undo'
 import { USER_PREFS_ID } from '../../lib/userPrefs'
 import { click, minWidthPx, render, waitFor } from '../../ui/test-utils'
@@ -112,6 +112,55 @@ describe('The dialog', () => {
     expect(rows()[0]).toContain('Water plants2 skipped')
     await click(document.querySelector('[data-away-show-details]')!)
     await waitFor(() => !document.querySelector('[data-away-details]'), 'details hidden')
+    await r.unmount()
+  })
+
+  // away-workspaces: "A whole workspace" and "One workspace".
+  it('with two workspaces, Only offers a workspace, which covers its repeating tasks', async () => {
+    const ws = (id: string, name: string, dflt: boolean) => ({ id, name, icon: '', color: '', default: dflt, role: 'owner' as const, ownerId: 'me' })
+    await db.workspaces.bulkPut([ws('ws-home', 'Personal', true), ws('ws-work', 'Work', false)])
+    const clients = await createProject({ name: 'Clients' })
+    await mutate('project', clients, { workspace_id: 'ws-work' })
+    const report = await createTask({ title: 'Report', project_id: clients, due: { date: '2026-11-25' }, recurrence: 'every day' })
+    const timesheet = await createTask({ title: 'Timesheet', due: { date: '2026-11-27' }, recurrence: 'every friday' })
+    await mutate('task', timesheet, { workspace_id: 'ws-work' })
+    const stretch = await createTask({ title: 'Stretch', due: { date: '2026-11-25' }, recurrence: 'every day' })
+    const r = await render(<TaskListView route={{ view: 'today' }} />)
+    await waitFor(() => !!header(), 'the header')
+    await openMenu()
+    await click(document.querySelector('[data-away-item]')!)
+    await waitFor(() => !!document.querySelector('[data-away-from]'), 'the dialog')
+    await click([...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((el) => el.textContent?.trim() === 'Only')!)
+    const field = () => document.querySelector<HTMLInputElement>('[role="combobox"][placeholder="Search workspaces, projects and labels"]')
+    await waitFor(() => !!field(), 'the field naming workspaces')
+    field()!.focus()
+    const option = () => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((el) => el.textContent?.startsWith('Work') && el.textContent.includes('Workspace'))
+    await waitFor(() => !!option(), 'the Work option')
+    await click(option()!)
+    await waitFor(() => !!document.querySelector('[data-away-preview]')?.textContent?.includes('Skips 8 occurrences of 2 repeating tasks'), 'the preview')
+    // The chip shows the workspace's picture, so it never reads as a label (away-workspaces D6).
+    expect(document.querySelector('[data-away-chosen] [data-label-chip] [data-workspace-mark]')).not.toBeNull()
+    await click(document.querySelector('[data-away-set]')!)
+    await waitFor(async () => (await away()) === '2026-11-25..2026-12-01 quiet w:ws-work', 'the period stored with its workspace')
+    expect((await db.tasks.get(report))?.due?.date).toBe('2026-12-02')
+    expect((await db.tasks.get(timesheet))?.due?.date).toBe('2026-12-04')
+    expect((await db.tasks.get(stretch))?.due?.date).toBe('2026-11-25')
+    await r.unmount()
+  })
+
+  it('with one workspace, Only offers projects and labels only', async () => {
+    await createProject({ name: 'Clients' })
+    const r = await render(<TaskListView route={{ view: 'today' }} />)
+    await waitFor(() => !!header(), 'the header')
+    await openMenu()
+    await click(document.querySelector('[data-away-item]')!)
+    await waitFor(() => !!document.querySelector('[data-away-from]'), 'the dialog')
+    await click([...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((el) => el.textContent?.trim() === 'Only')!)
+    const field = () => document.querySelector<HTMLInputElement>('[role="combobox"][placeholder="Search projects and labels"]')
+    await waitFor(() => !!field(), 'the field')
+    field()!.focus()
+    await waitFor(() => document.querySelectorAll('[role="option"]').length > 0, 'the options')
+    expect([...document.querySelectorAll('[role="option"]')].some((el) => el.textContent?.includes('Workspace'))).toBe(false)
     await r.unmount()
   })
 

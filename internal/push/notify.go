@@ -10,6 +10,8 @@ import (
 	"github.com/OpenTodoApp/opentodo/internal/e2ee"
 	"github.com/OpenTodoApp/opentodo/internal/notify"
 	"github.com/OpenTodoApp/opentodo/internal/textutil"
+
+	opsync "github.com/OpenTodoApp/opentodo/internal/sync"
 )
 
 // Pushes other than reminders (OpenSpec change assignee-notifications, design
@@ -165,7 +167,7 @@ func (s *Service) notifyTask(ctx context.Context, uid string, wants func(Notify)
 }
 
 // sendTask pushes p to every enabled subscription of uid that wants it, unless
-// the user is away.
+// the user's away period holds it.
 func (s *Service) sendTask(ctx context.Context, uid string, wants func(Notify) bool, p TaskPayload, c content) {
 	now := s.now()
 	subs, err := s.ListByUser(ctx, uid)
@@ -182,8 +184,22 @@ func (s *Service) sendTask(ctx context.Context, uid string, wants func(Notify) b
 	if len(targets) == 0 {
 		return
 	}
-	if quiet, err := s.awayQuiet(ctx, uid, now); err != nil || quiet {
+	// Away with reminders paused (away-periods D4): with Only, a push about a
+	// task the period does not reach, or without a task, goes out (away-workspaces D3).
+	hold, err := s.awayHoldOf(ctx, uid, now)
+	if err != nil {
 		return
+	}
+	if hold != nil {
+		var task opsync.Entity
+		if p.TaskID != "" {
+			if task, err = s.sync.Get(ctx, uid, "task", p.TaskID); err != nil {
+				return
+			}
+		}
+		if hold.holds(task) {
+			return
+		}
 	}
 	// An encrypted account's names and texts never leave the server, even when
 	// one reached it readable (push-categories D4).

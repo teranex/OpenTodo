@@ -26,10 +26,10 @@ describe('an away period and other people\'s work', () => {
     expect(planned({ all: true })).toEqual(['mine'])
   })
   it('choosing the shared project covers its series, never one assigned to someone else', () => {
-    expect(planned({ all: false, projects: ['team'], labels: [] })).toEqual(['review', 'notes'])
+    expect(planned({ all: false, workspaces: [], projects: ['team'], labels: [] })).toEqual(['review', 'notes'])
   })
   it('a label never reaches into a shared project', () => {
-    expect(planned({ all: false, projects: [], labels: ['x'] })).toEqual([])
+    expect(planned({ all: false, workspaces: [], projects: [], labels: ['x'] })).toEqual([])
   })
 })
 

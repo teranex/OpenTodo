@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "Niets herhaalt zich op deze dagen",
   "Pause reminders": "Herinneringen pauzeren",
   "Projects and labels": "Projecten en labels",
-  "Repeating tasks": "Herhalende taken",
   "Search projects and labels": "Projecten en labels zoeken",
   "Set away": "Afwezigheid instellen",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Slaat {occurrences, plural, one {# keer} other {# keer}} over van {series, plural, one {# herhalende taak} other {# herhalende taken}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Inleiding",
   "App colour": "App-kleur",
   "Use the app colour": "App-kleur gebruiken",
-  "The name beside the logo is one line.": "De naam naast het logo is één regel."
+  "The name beside the logo is one line.": "De naam naast het logo is één regel.",
+  "Workspaces, projects and labels": "Werkruimtes, projecten en labels",
+  "Search workspaces, projects and labels": "Werkruimtes, projecten en labels zoeken",
+  "Applies to": "Geldt voor"
 }

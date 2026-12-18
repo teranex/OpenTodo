@@ -220,6 +220,17 @@ export async function readWorkspaceState(): Promise<WorkspaceState> {
   return { ...state, all: true, shown: countedWorkspaces(state.list, hidden) }
 }
 
+/**
+ * The workspace of a task among the given rows of every workspace, by the
+ * partition (away-workspaces D1, D3): `projects` and `tasks` are every row, so a
+ * subtask without a project finds its parent.
+ */
+export async function taskPlacer(projects: Iterable<ProjectLike>, tasks: Iterable<TaskLike>): Promise<(task: TaskLike) => string> {
+  const state = await readWorkspaceState()
+  const p = new Partition(state.defaultId, state.list.map((w) => w.id), projects, tasks)
+  return (task) => p.taskRow(task)
+}
+
 /** The workspaces the device shows now: the counted ones in All workspaces, else the current one. */
 function shownIds(state: WorkspaceState, p: Partition): ReadonlySet<string> {
   return new Set(state.all ? state.shown ?? [] : [p.own(state.current)])

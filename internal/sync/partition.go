@@ -66,6 +66,16 @@ func (p *Partition) Task(id string) string {
 	if !ok {
 		return p.Default
 	}
+	return p.taskOf(cur)
+}
+
+// TaskRow is Task for a row that may not be in Tasks (web/src/lib/workspaces.ts
+// taskRow).
+func (p *Partition) TaskRow(row Entity) string {
+	return p.taskOf(PartitionTask{WorkspaceID: row.String("workspace_id"), ProjectID: row.String("project_id"), ParentID: row.String("parent_id")})
+}
+
+func (p *Partition) taskOf(cur PartitionTask) string {
 	for range maxDepth {
 		if _, ok := p.Projects[cur.ProjectID]; cur.ProjectID != "" && ok {
 			return p.Project(cur.ProjectID)

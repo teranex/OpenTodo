@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "W te dni nic się nie powtarza",
   "Pause reminders": "Wstrzymaj przypomnienia",
   "Projects and labels": "Projekty i etykiety",
-  "Repeating tasks": "Zadania cykliczne",
   "Search projects and labels": "Szukaj projektów i etykiet",
   "Set away": "Ustaw nieobecność",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Pomija {occurrences, plural, one {# wystąpienie} few {# wystąpienia} many {# wystąpień} other {# wystąpienia}} z {series, plural, one {# zadania cyklicznego} few {# zadań cyklicznych} many {# zadań cyklicznych} other {# zadania cyklicznego}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Wstęp",
   "App colour": "Kolor aplikacji",
   "Use the app colour": "Użyj koloru aplikacji",
-  "The name beside the logo is one line.": "Nazwa obok logo mieści się w jednym wierszu."
+  "The name beside the logo is one line.": "Nazwa obok logo mieści się w jednym wierszu.",
+  "Workspaces, projects and labels": "Obszary robocze, projekty i etykiety",
+  "Search workspaces, projects and labels": "Szukaj obszarów roboczych, projektów i etykiet",
+  "Applies to": "Dotyczy"
 }

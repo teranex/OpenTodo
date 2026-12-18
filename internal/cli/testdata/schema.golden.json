@@ -236,7 +236,7 @@
     },
     {
       "name": "away",
-      "summary": "set an away period: skip the occurrences of repeating tasks from one day to another and pause reminders and the digest; or end it with --end (its skips stay)",
+      "summary": "set an away period: skip the occurrences of repeating tasks from one day to another and pause their reminders (and the digest, for all of them); --workspace on the command line narrows it to that workspace; or end it with --end (its skips stay)",
       "args": [
         {
           "name": "from",

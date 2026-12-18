@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "这些天没有重复的任务",
   "Pause reminders": "暂停提醒",
   "Projects and labels": "项目和标签",
-  "Repeating tasks": "重复任务",
   "Search projects and labels": "搜索项目和标签",
   "Set away": "设置外出",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "跳过 {series, plural, other {# 个重复任务}}的 {occurrences, plural, other {# 次}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "简介",
   "App colour": "应用颜色",
   "Use the app colour": "使用应用颜色",
-  "The name beside the logo is one line.": "标志旁的名称只能有一行。"
+  "The name beside the logo is one line.": "标志旁的名称只能有一行。",
+  "Workspaces, projects and labels": "工作区、项目和标签",
+  "Search workspaces, projects and labels": "搜索工作区、项目和标签",
+  "Applies to": "适用于"
 }

@@ -4,7 +4,7 @@
 // toasts. A reminder the service worker already showed as a system notification
 // for the same firing time is skipped (the shared "shown" set below).
 import Dexie, { type ObservabilitySet } from 'dexie'
-import { quietOn } from './away'
+import { awayHolds, parseAway, type WorkspaceOfTask } from './away'
 import { logicalDay } from './dates'
 import { db, getMeta, setMeta } from './db'
 import { isDue } from './reminderTime'
@@ -12,6 +12,7 @@ import { withRepeat } from './repeatReminder'
 import type { Project, Reminder, Task } from './types'
 import { USER_PREFS_ID } from './userPrefs'
 import { keptAmong } from './subtasks'
+import { taskPlacer } from './workspaces'
 
 /** How often the watcher looks (the spec allows up to a minute of delay). */
 export const WATCH_INTERVAL_MS = 15_000
@@ -52,9 +53,32 @@ export function inQuietProject(projectId: string | null | undefined, projects: M
   return false
 }
 
-/** Whether a firing at `fireAt` falls on a day of an away period that pauses reminders (away-periods D4). */
-export const heldAway = (away: string | undefined, fireAt: number | null): boolean =>
-  !!away && fireAt != null && quietOn(away, logicalDay(fireAt))
+/**
+ * Whether a firing at `fireAt` falls on a day of an away period that pauses
+ * reminders (away-periods D4) and the period reaches the reminder's task: every
+ * task for Everything, else those it covers (away-workspaces D3). `workspaceOf`
+ * places the task for a period naming workspaces (awayWorkspaceOf).
+ */
+export const heldAway = (away: string | undefined, fireAt: number | null, task?: Task, workspaceOf?: WorkspaceOfTask): boolean =>
+  !!away && fireAt != null && awayHolds(away, logicalDay(fireAt), task, workspaceOf)
+
+/**
+ * For a quiet period naming workspaces, the workspace of a task by the partition
+ * (away-workspaces D3, D4); undefined otherwise, so other devices read nothing
+ * more. `projects` and `tasks` give every row, read only then; the tasks for the
+ * parents of subtasks without a project.
+ */
+export async function awayWorkspaceOf(
+  away: string | undefined, projects: () => Promise<readonly ProjectPlace[]> | readonly ProjectPlace[], tasks: () => Promise<readonly Task[]> | readonly Task[],
+): Promise<WorkspaceOfTask | undefined> {
+  const a = parseAway(away)
+  if (!a?.quiet || a.scope.all || a.scope.workspaces.length === 0) return undefined
+  const [projectRows, rows] = await Promise.all([projects(), tasks()])
+  return taskPlacer(projectRows, rows)
+}
+
+/** What the partition needs of a project. */
+type ProjectPlace = Pick<Project, 'id' | 'parent_id' | 'workspace_id'>
 
 /**
  * The reminders due at `now`: fired, live, not dismissed for this firing, on an open
@@ -69,6 +93,7 @@ export function dueReminders(
   shown: ShownSet = {},
   projects: Map<string, ProjectLink> = new Map(),
   away = '',
+  workspaceOf?: WorkspaceOfTask,
 ): DueReminder[] {
   const out: DueReminder[] = []
   for (const stored of reminders) {
@@ -77,8 +102,9 @@ export function dueReminders(
     // a repeating reminder every interval (repeating-reminders).
     const r = withRepeat(stored, task, now)
     if (!isDue(r, task, now)) continue
-    // Away with reminders paused (away-periods D4): dropped, also once the period ends.
-    if (heldAway(away, r.fire_at)) continue
+    // Away with reminders paused (away-periods D4): dropped, also once the period ends;
+    // with Only, for the tasks the period covers (away-workspaces D3).
+    if (heldAway(away, r.fire_at, task, workspaceOf)) continue
     // A graduated habit fires no reminder (habits-home D7).
     if (task?.habit_graduated_at != null) continue
     if (inQuietProject(task?.project_id, projects)) continue
@@ -99,11 +125,12 @@ export async function checkReminders(now = Date.now()): Promise<DueReminder[]> {
   // A kept subtask's reminder waits until its parent is reopened (keep-open-subtasks D3).
   for (const id of await keptAmong(tasks.values())) tasks.delete(id)
   const projects = new Map<string, ProjectLink>()
-  if ([...tasks.values()].some((t) => t.project_id)) {
-    for (const p of await db.projects.toArray()) projects.set(p.id, p)
-  }
+  const projectRows = [...tasks.values()].some((t) => t.project_id) ? await db.projects.toArray() : null
+  for (const p of projectRows ?? []) projects.set(p.id, p)
   const prefs = await db.userPrefs.get(USER_PREFS_ID)
-  return dueReminders(reminders, tasks, now, await getMeta<ShownSet>(SHOWN_KEY, {}), projects, prefs?.away ?? '')
+  const away = prefs?.away ?? ''
+  const workspaceOf = await awayWorkspaceOf(away, async () => projectRows ?? await db.projects.toArray(), () => db.tasks.toArray())
+  return dueReminders(reminders, tasks, now, await getMeta<ShownSet>(SHOWN_KEY, {}), projects, away, workspaceOf)
 }
 
 /** Record that this device showed a reminder for its current firing time. */

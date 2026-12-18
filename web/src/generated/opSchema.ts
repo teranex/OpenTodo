@@ -1443,12 +1443,15 @@ export interface UserPrefsFields {
    */
   all_workspaces_hidden?: string
   /**
-   * The away period (OpenSpec change away-periods, design D3): "" or
-   * "YYYY-MM-DD..YYYY-MM-DD", inclusive, followed by " quiet" when
-   * reminders and the digest are paused. One value, so two devices never
-   * mix one period's start with another's end. A malformed value reads as
-   * no period and is kept (ParseAway). Not content: the server holds
-   * reminders with it. Setting it is paired with the period's skips.
+   * The away period (OpenSpec changes away-periods, design D3, and
+   * away-workspaces, design D2): "" or "YYYY-MM-DD..YYYY-MM-DD",
+   * inclusive, followed by " quiet" when reminders are paused, then for
+   * Only the chosen workspaces, projects and labels (" w:<id>", " p:<id>",
+   * " l:<id>", in that order); without them it covers everything. One
+   * value, so two devices never mix one period's start, end or scope with
+   * another's. A malformed value reads as no period and is kept
+   * (ParseAway). Not content: the server holds reminders with it. Setting
+   * it is paired with the period's skips.
    */
   away?: string
   /**

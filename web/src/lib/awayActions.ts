@@ -1,6 +1,7 @@
-// Setting and ending an away period from the app (OpenSpec change away-periods,
-// design D1, D3, D4): the stored period and its skips as one undoable batch,
-// written on the device first, so it works offline. Loaded with the Away dialog.
+// Setting and ending an away period from the app (OpenSpec changes away-periods,
+// design D1, D3, D4, and away-workspaces, design D1): the stored period and its
+// skips as one undoable batch, written on the device first, so it works offline.
+// Loaded with the Away dialog.
 import type { ProposedChange } from './assistantTypes'
 import { formatAway } from './away'
 import { planAway, type AwayPlan, type AwayScope } from './awayPlan'
@@ -13,6 +14,7 @@ import { canEditTask, currentUserId, membershipMap } from './sharing'
 import type { Task } from './types'
 import { applyBatch } from './undo'
 import { USER_PREFS_ID } from './userPrefs'
+import { taskPlacer } from './workspaces'
 
 export interface AwayInput {
   from: string
@@ -32,7 +34,11 @@ export async function planAwayLocal(input: AwayInput, opts: { now?: number; toda
   for (const s of series) rows.set(s.id, await lineageRows(s.id, scanned))
   // Other people's work stays out (covers): a project with members is shared.
   const whose = { me: await currentUserId(), shared: (projectId: string) => memberships.has(projectId) }
-  return planAway(series, input.scope, input.from, input.to, (id) => rows.get(id) ?? [], (tk) => canEditTask(tk, memberships), now, today, whose)
+  // A chosen workspace covers what the partition places in it (away-workspaces D1).
+  const workspaceOf = !input.scope.all && input.scope.workspaces.length > 0
+    ? await taskPlacer(await db.projects.toArray(), await db.tasks.toArray())
+    : undefined
+  return planAway(series, input.scope, input.from, input.to, (id) => rows.get(id) ?? [], (tk) => canEditTask(tk, memberships), now, today, whose, workspaceOf)
 }
 
 export interface AwayResult {

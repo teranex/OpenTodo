@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "Nada se repete nestes dias",
   "Pause reminders": "Pausar lembretes",
   "Projects and labels": "Projetos e etiquetas",
-  "Repeating tasks": "Tarefas repetidas",
   "Search projects and labels": "Procurar projetos e etiquetas",
   "Set away": "Definir ausência",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Salta {occurrences, plural, one {# ocorrência} other {# ocorrências}} de {series, plural, one {# tarefa repetida} other {# tarefas repetidas}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Introdução",
   "App colour": "Cor da app",
   "Use the app colour": "Usar a cor da app",
-  "The name beside the logo is one line.": "O nome ao lado do logótipo é uma só linha."
+  "The name beside the logo is one line.": "O nome ao lado do logótipo é uma só linha.",
+  "Workspaces, projects and labels": "Espaços de trabalho, projetos e etiquetas",
+  "Search workspaces, projects and labels": "Procurar espaços de trabalho, projetos e etiquetas",
+  "Applies to": "Aplica-se a"
 }

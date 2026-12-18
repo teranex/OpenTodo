@@ -17,15 +17,18 @@ import (
 // completion-relative series due in the period moves to the day after it, and
 // a habit also gets the skipped record of that date.
 
-// AwayScope is what a period covers: every series, or those in the projects
-// or with the labels chosen. A series assigned to someone other than Me is
-// never covered, and one of a Shared project only when its project is chosen:
-// a person's time away never moves a teammate's work.
+// AwayScope is what a period covers: every series, or those in the
+// workspaces or projects or with the labels chosen (away-workspaces D1). A
+// series assigned to someone other than Me is never covered, and one of a
+// Shared project only when its project is chosen, also when its workspace is:
+// a person's time away never moves a teammate's work. WorkspaceOf places a
+// task by the workspace partition; it is needed only when Workspaces is set.
 type AwayScope struct {
-	All              bool
-	Projects, Labels []string
-	Me               string
-	Shared           map[string]bool
+	All                          bool
+	Workspaces, Projects, Labels []string
+	WorkspaceOf                  func(Entity) string
+	Me                           string
+	Shared                       map[string]bool
 }
 
 func (sc AwayScope) covers(row Entity) bool {
@@ -36,10 +39,21 @@ func (sc AwayScope) covers(row Entity) bool {
 	if p != "" && sc.Shared[p] {
 		return !sc.All && slices.Contains(sc.Projects, p)
 	}
+	return sc.InScope(row)
+}
+
+// InScope reports whether the scope reaches the task, whoever it is assigned
+// to: every task for All, else a task in a chosen workspace or project or with
+// a chosen label. It is what Pause reminders holds (away-workspaces D3). A
+// project covers its own tasks, not its sub-projects'.
+func (sc AwayScope) InScope(row Entity) bool {
 	if sc.All {
 		return true
 	}
-	if p != "" && slices.Contains(sc.Projects, p) {
+	if p := StringOf(row["project_id"]); p != "" && slices.Contains(sc.Projects, p) {
+		return true
+	}
+	if len(sc.Workspaces) > 0 && sc.WorkspaceOf != nil && slices.Contains(sc.Workspaces, sc.WorkspaceOf(row)) {
 		return true
 	}
 	var labels []string

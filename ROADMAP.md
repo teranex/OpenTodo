@@ -62,6 +62,7 @@ Open changes, most of them part built.
 | [`agent-accounts`](openspec/changes/agent-accounts/) | Human-owned, non-interactive agent accounts that authenticate with `agent`-scoped tokens, join shared projects as assignable members, and stay within a task-and-comment capability ceiling |  |
 | [`ai-settings-clarity`](openspec/changes/ai-settings-clarity/) | Settings → AI starts from what you want to do: an overview of the assistant, AI apps and agent accounts, "What AI may do" wherever access is given, a guided New agent, and plain names |  |
 | [`a2a-dispatch`](openspec/changes/a2a-dispatch/) | Outbound A2A v1.0 delegation of tasks assigned to an agent account, with status polling, results written back as comments, human follow-up replies, and cancellation |  |
+| [`away-workspaces`](openspec/changes/away-workspaces/) | Away covers whole workspaces, and with Only, Pause reminders holds only the covered tasks' reminders and notifications | [#3206](https://github.com/OpenTodoApp/OpenTodo/issues/3206) |
 
 ### Next
 

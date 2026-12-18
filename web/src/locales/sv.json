@@ -4534,7 +4534,6 @@
   "Repeat rule": "Upprepningsregel",
   "Repeating events are read-only for now": "Återkommande händelser är skrivskyddade än så länge",
   "Repeating occurrences": "Återkommande förekomster",
-  "Repeating tasks": "Återkommande uppgifter",
   "Repeating tasks keep a date": "Återkommande uppgifter behåller ett datum",
   "Repeating tasks shown up to {date}": "Återkommande uppgifter visas till och med {date}",
   "Repeats": "Upprepas",
@@ -8299,5 +8298,8 @@
   "Introduction": "Inledning",
   "App colour": "Appens färg",
   "Use the app colour": "Använd appens färg",
-  "The name beside the logo is one line.": "Namnet bredvid logotypen är en rad."
+  "The name beside the logo is one line.": "Namnet bredvid logotypen är en rad.",
+  "Workspaces, projects and labels": "Arbetsytor, projekt och etiketter",
+  "Search workspaces, projects and labels": "Sök arbetsytor, projekt och etiketter",
+  "Applies to": "Gäller för"
 }

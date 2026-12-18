@@ -63,3 +63,17 @@ func TestAwayKeepsTheDigestZoneWithoutAReportedOne(t *testing.T) {
 		t.Fatalf("sent %d on the first day after the period, in the digest's zone", n)
 	}
 }
+
+// The digest with Only (away-workspaces "The digest with Only"): a period that
+// pauses reminders for a workspace, a project or a label still sends the
+// digest; only a period covering everything holds it.
+func TestAwayWithOnlySendsTheDigest(t *testing.T) {
+	for _, scope := range []string{" w:ws-work", " p:clients", " l:phone"} {
+		e := newEnv(t)
+		e.enable("u1")
+		e.apply("u1", map[string]map[string]any{"user_prefs:me": {"away": "2026-10-20..2026-10-26 quiet" + scope}})
+		if n := e.tick(e.service(), "2026-10-23 07:03"); n != 1 {
+			t.Fatalf("%q: sent %d", scope, n)
+		}
+	}
+}

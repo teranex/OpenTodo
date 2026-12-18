@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "В эти дни ничего не повторяется",
   "Pause reminders": "Приостановить напоминания",
   "Projects and labels": "Проекты и метки",
-  "Repeating tasks": "Повторяющиеся задачи",
   "Search projects and labels": "Искать проекты и метки",
   "Set away": "Задать отсутствие",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Пропускает {occurrences, plural, one {# повтор} few {# повтора} many {# повторов} other {# повтора}} у {series, plural, one {# повторяющейся задачи} few {# повторяющихся задач} many {# повторяющихся задач} other {# повторяющейся задачи}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Вступление",
   "App colour": "Цвет приложения",
   "Use the app colour": "Использовать цвет приложения",
-  "The name beside the logo is one line.": "Название рядом с логотипом занимает одну строку."
+  "The name beside the logo is one line.": "Название рядом с логотипом занимает одну строку.",
+  "Workspaces, projects and labels": "Рабочие пространства, проекты и метки",
+  "Search workspaces, projects and labels": "Искать рабочие пространства, проекты и метки",
+  "Applies to": "Применяется к"
 }

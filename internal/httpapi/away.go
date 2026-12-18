@@ -35,6 +35,7 @@ func (s *Server) registerAwayRoutes(mux *routes) {
 type awayInput struct {
 	From           string   `json:"from"`
 	To             string   `json:"to"`
+	Workspaces     []string `json:"workspaces,omitempty"`
 	Projects       []string `json:"projects,omitempty"`
 	Labels         []string `json:"labels,omitempty"`
 	PauseReminders *bool    `json:"pauseReminders,omitempty"`
@@ -67,6 +68,24 @@ func (s *Server) setAway(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_input", "to must be at most 90 days from from, both included")
 		return
 	}
+	if len(in.Workspaces) > 0 {
+		// One of the caller's workspaces (away-workspaces D5).
+		list, err := s.sync.Workspaces(ctx, uid)
+		if err != nil {
+			s.internal(w, err)
+			return
+		}
+		mine := map[string]bool{}
+		for _, ws := range list {
+			mine[ws.ID] = true
+		}
+		for _, id := range in.Workspaces {
+			if !mine[id] {
+				writeError(w, http.StatusNotFound, "not_found", "workspace not found")
+				return
+			}
+		}
+	}
 	for _, ref := range []struct {
 		entity string
 		ids    []string
@@ -83,7 +102,10 @@ func (s *Server) setAway(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	away := opsync.Away{From: in.From, To: in.To, Quiet: in.PauseReminders == nil || *in.PauseReminders}
+	// The stored value names the scope, so Pause reminders holds only what it
+	// covers (away-workspaces D2, D3).
+	away := opsync.Away{From: in.From, To: in.To, Quiet: in.PauseReminders == nil || *in.PauseReminders,
+		Workspaces: in.Workspaces, Projects: in.Projects, Labels: in.Labels}
 	plan, ok := s.planAway(w, r, uid, in)
 	if !ok {
 		return
@@ -110,7 +132,16 @@ func (s *Server) planAway(w http.ResponseWriter, r *http.Request, uid string, in
 		s.internal(w, err)
 		return opsync.AwayPlan{}, false
 	}
-	scope := opsync.AwayScope{All: len(in.Projects) == 0 && len(in.Labels) == 0, Projects: in.Projects, Labels: in.Labels, Me: uid, Shared: map[string]bool{}}
+	scope := opsync.AwayScope{All: len(in.Workspaces) == 0 && len(in.Projects) == 0 && len(in.Labels) == 0,
+		Workspaces: in.Workspaces, Projects: in.Projects, Labels: in.Labels, Me: uid, Shared: map[string]bool{}}
+	if len(in.Workspaces) > 0 {
+		part, err := s.sync.Partition(ctx, uid)
+		if err != nil {
+			s.internal(w, err)
+			return opsync.AwayPlan{}, false
+		}
+		scope.WorkspaceOf = part.TaskRow
+	}
 	editable := map[string]bool{}
 	for _, row := range tasks {
 		pid := idOf(row["project_id"])
@@ -132,7 +163,7 @@ func (s *Server) planAway(w http.ResponseWriter, r *http.Request, uid string, in
 	}
 	plan, err := opsync.PlanAway(tasks, scope, in.From, in.To, canEdit, s.now().UnixMilli(), today, maxAwayOps)
 	if errors.Is(err, opsync.ErrAwayTooLarge) {
-		writeError(w, http.StatusBadRequest, "too_large", fmt.Sprintf("the period would make more than %d changes; choose projects or labels, or a shorter period", maxAwayOps))
+		writeError(w, http.StatusBadRequest, "too_large", fmt.Sprintf("the period would make more than %d changes; choose workspaces, projects or labels, or a shorter period", maxAwayOps))
 		return opsync.AwayPlan{}, false
 	}
 	if err != nil {

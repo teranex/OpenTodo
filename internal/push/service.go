@@ -114,22 +114,50 @@ func (s *Service) SetReminderHook(f func(ctx context.Context, r DueReminder)) { 
 // away period (away-periods D4).
 func (s *Service) SetUserZone(f func(ctx context.Context, uid string) *time.Location) { s.zone = f }
 
-// awayQuiet reports whether the user's away period pauses reminders on their
-// logical today at now (away-periods D4).
-func (s *Service) awayQuiet(ctx context.Context, uid string, now time.Time) (bool, error) {
+// awayHold is a user's away period holding today with reminders paused
+// (away-periods D4): what it holds is decided per task (away-workspaces D3).
+type awayHold struct {
+	value, day string
+	// place is the workspace of a task, for a period naming workspaces.
+	place func(opsync.Entity) string
+}
+
+// holds reports whether the period holds a reminder or push about task (nil:
+// a push without a task).
+func (h *awayHold) holds(task opsync.Entity) bool {
+	return h != nil && opsync.AwayHolds(h.value, h.day, task, h.place)
+}
+
+// awayHoldOf reads the user's away period on their logical today at now: nil
+// when none holds with reminders paused. The account's partition is read only
+// for a period naming workspaces (away-workspaces D4).
+func (s *Service) awayHoldOf(ctx context.Context, uid string, now time.Time) (*awayHold, error) {
 	prefs, err := s.sync.Get(ctx, uid, "user_prefs", "me")
 	if err != nil || prefs == nil {
-		return false, err
+		return nil, err
 	}
-	away := opsync.StringOf(prefs["away"])
-	if away == "" {
-		return false, nil
+	value := opsync.StringOf(prefs["away"])
+	if value == "" {
+		return nil, nil
 	}
 	var loc *time.Location
 	if s.zone != nil {
 		loc = s.zone(ctx, uid)
 	}
-	return opsync.QuietOn(away, habits.LogicalToday(now, loc, digest.DayStart(opsync.StringOf(prefs["day_start"])))), nil
+	day := habits.LogicalToday(now, loc, digest.DayStart(opsync.StringOf(prefs["day_start"])))
+	a, ok := opsync.ParseAway(value)
+	if !ok || !a.Quiet || !a.Holds(day) {
+		return nil, nil
+	}
+	h := &awayHold{value: value, day: day}
+	if len(a.Workspaces) > 0 {
+		part, err := s.sync.Partition(ctx, uid)
+		if err != nil {
+			return nil, err
+		}
+		h.place = part.TaskRow
+	}
+	return h, nil
 }
 
 // New wires a Service. Keys are created on first need, not here.
@@ -349,6 +377,13 @@ type dueReminder struct {
 	FireAt             int64
 	Title              string
 	Due                json.RawMessage
+	// task is the reminder's task as eligible read it, for the away hold.
+	task opsync.Entity
+}
+
+// public is the firing as other consumers get it.
+func (d dueReminder) public() DueReminder {
+	return DueReminder{UserID: d.UserID, ID: d.ID, TaskID: d.TaskID, FireAt: d.FireAt, Title: d.Title, Due: d.Due}
 }
 
 // dueQuery selects reminders whose firing time has passed and that are not
@@ -388,9 +423,9 @@ const scanPage = 500
 
 func (s *Service) dueReminders(ctx context.Context, nowMs int64) ([]dueReminder, error) {
 	var out []dueReminder
-	quiet := map[string]bool{}  // "<user>\x00<project>" -> in the Trash or archived (this pass)
-	away := map[string]bool{}   // user -> away with reminders paused (this pass)
-	sealed := map[string]bool{} // user -> account encrypts its content (this pass)
+	quiet := map[string]bool{}     // "<user>\x00<project>" -> in the Trash or archived (this pass)
+	away := map[string]*awayHold{} // user -> away with reminders paused, nil for not (this pass)
+	sealed := map[string]bool{}    // user -> account encrypts its content (this pass)
 	var after *dueReminder
 	for {
 		cands, err := s.candidates(ctx, nowMs, scanPage, after)
@@ -451,19 +486,20 @@ func (s *Service) dueReminders(ctx context.Context, nowMs int64) ([]dueReminder,
 }
 
 // deliverable applies the account-wide rules to an eligible reminder: dropped
-// (and dismissed) while its user is away with reminders paused (away-periods
-// D4), and without title or due for an end-to-end encrypted account
-// (push-due-date D3). away and sealed cache the answers for the pass.
-func (s *Service) deliverable(ctx context.Context, d *dueReminder, nowMs int64, away, sealed map[string]bool) (bool, error) {
-	held, seen := away[d.UserID]
+// (and dismissed) while its user is away with reminders paused and the period
+// reaches its task (away-periods D4, away-workspaces D3), and without title or
+// due for an end-to-end encrypted account (push-due-date D3). away and sealed
+// cache the answers for the pass.
+func (s *Service) deliverable(ctx context.Context, d *dueReminder, nowMs int64, away map[string]*awayHold, sealed map[string]bool) (bool, error) {
+	hold, seen := away[d.UserID]
 	if !seen {
 		var err error
-		if held, err = s.awayQuiet(ctx, d.UserID, time.UnixMilli(nowMs)); err != nil {
+		if hold, err = s.awayHoldOf(ctx, d.UserID, time.UnixMilli(nowMs)); err != nil {
 			return false, err
 		}
-		away[d.UserID] = held
+		away[d.UserID] = hold
 	}
-	if held {
+	if hold.holds(d.task) {
 		return false, s.recordDismissed(ctx, d.UserID, d.ID, nowMs)
 	}
 	enc, seen := sealed[d.UserID]
@@ -513,6 +549,7 @@ func (s *Service) eligible(ctx context.Context, d *dueReminder, quiet map[string
 	if err != nil {
 		return false, false, err
 	}
+	d.task = t
 	if t == nil || t.Deleted() {
 		// A deleted task is in the Trash: nothing is recorded, so restoring it
 		// brings the reminder back (OpenSpec `reminders`).
@@ -690,7 +727,7 @@ func (s *Service) tickUser(ctx context.Context, now time.Time, userID string, du
 	recorded := 0
 	for _, d := range due {
 		if s.onDue != nil {
-			s.onDue(ctx, DueReminder(d))
+			s.onDue(ctx, d.public())
 		}
 		attempted, transient, deferred := 0, 0, false
 		for _, sub := range subs {

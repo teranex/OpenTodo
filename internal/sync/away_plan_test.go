@@ -66,3 +66,85 @@ func TestAwayPlanFixture(t *testing.T) {
 		}
 	}
 }
+
+// The scope cases (away-workspaces D1, D3): which series the skips reach and
+// which tasks Pause reminders holds, shared with web/src/lib/awayPlan.ts.
+type awayScopeFixture struct {
+	Scope struct {
+		Me, Default string
+		Workspaces  []string
+		Projects    []struct {
+			ID          string `json:"id"`
+			WorkspaceID string `json:"workspace_id"`
+			ParentID    string `json:"parent_id"`
+			Shared      bool
+		}
+		Tasks []struct {
+			ID          string   `json:"id"`
+			ProjectID   string   `json:"project_id"`
+			WorkspaceID string   `json:"workspace_id"`
+			ParentID    string   `json:"parent_id"`
+			AssigneeID  string   `json:"assignee_id"`
+			Labels      []string `json:"labels"`
+		}
+		Cases []struct {
+			Name  string
+			Scope struct {
+				All                          bool
+				Workspaces, Projects, Labels []string
+			}
+			Covered []string
+			InScope []string `json:"inScope"`
+		}
+	}
+}
+
+func TestAwayScopeFixture(t *testing.T) {
+	raw, err := os.ReadFile("testdata/away_plan.fixture.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f awayScopeFixture
+	if err := json.Unmarshal(raw, &f); err != nil {
+		t.Fatal(err)
+	}
+	fx := f.Scope
+	part := &Partition{Default: fx.Default, Known: map[string]bool{}, Projects: map[string]PartitionProject{}, Tasks: map[string]PartitionTask{}}
+	for _, w := range fx.Workspaces {
+		part.Known[w] = true
+	}
+	shared := map[string]bool{}
+	for _, p := range fx.Projects {
+		part.Projects[p.ID] = PartitionProject{WorkspaceID: p.WorkspaceID, ParentID: p.ParentID}
+		shared[p.ID] = p.Shared
+	}
+	var rows []Entity
+	for _, tk := range fx.Tasks {
+		part.Tasks[tk.ID] = PartitionTask{WorkspaceID: tk.WorkspaceID, ProjectID: tk.ProjectID, ParentID: tk.ParentID}
+		labels := tk.Labels
+		if labels == nil {
+			labels = []string{}
+		}
+		rows = append(rows, Entity{"id": JSONOf(tk.ID), "project_id": JSONOf(tk.ProjectID), "workspace_id": JSONOf(tk.WorkspaceID),
+			"parent_id": JSONOf(tk.ParentID), "assignee_id": JSONOf(tk.AssigneeID), "labels": JSONOf(labels)})
+	}
+	for _, c := range fx.Cases {
+		sc := AwayScope{All: c.Scope.All, Workspaces: c.Scope.Workspaces, Projects: c.Scope.Projects, Labels: c.Scope.Labels,
+			WorkspaceOf: part.TaskRow, Me: fx.Me, Shared: shared}
+		covered, in := []string{}, []string{}
+		for _, row := range rows {
+			if sc.covers(row) {
+				covered = append(covered, row.String("id"))
+			}
+			if sc.InScope(row) {
+				in = append(in, row.String("id"))
+			}
+		}
+		if !slices.Equal(covered, c.Covered) {
+			t.Errorf("%s: covered %v, want %v", c.Name, covered, c.Covered)
+		}
+		if !slices.Equal(in, c.InScope) {
+			t.Errorf("%s: in scope %v, want %v", c.Name, in, c.InScope)
+		}
+	}
+}

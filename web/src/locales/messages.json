@@ -2155,6 +2155,9 @@
   "Applied without asking": [
     "web/src/app/routines/RunHistory.tsx"
   ],
+  "Applies to": [
+    "web/src/app/away/AwayDialog.tsx"
+  ],
   "Applies to everyone on this server": [
     "web/src/app/SettingsView.tsx",
     "web/src/ui/patterns/SettingsSection.tsx"
@@ -15926,9 +15929,6 @@
   "Repeating occurrences": [
     "web/src/app/task-list/ProjectedGroupRows.tsx"
   ],
-  "Repeating tasks": [
-    "web/src/app/away/AwayDialog.tsx"
-  ],
   "Repeating tasks keep a date": [
     "web/src/app/task-detail/SectorChoice.tsx"
   ],
@@ -16953,6 +16953,9 @@
   ],
   "Search templates…": [
     "web/src/app/templates/TemplateLibrary.tsx"
+  ],
+  "Search workspaces, projects and labels": [
+    "web/src/app/away/AwayDialog.tsx"
   ],
   "Second factor disabled": [
     "web/src/app/auditFormat.ts"
@@ -23520,6 +23523,7 @@
   ],
   "Workspace": [
     "web/src/app/ImportScreen.tsx",
+    "web/src/app/away/AwayDialog.tsx",
     "web/src/app/filter/ConditionEditor.tsx",
     "web/src/app/routines/StepCard.tsx",
     "web/src/app/views/DisplayPanel.tsx"
@@ -23575,6 +23579,9 @@
   "Workspaces need a connection to your server. The lists below are from this device.": [
     "web/src/app/WorkspaceGeneral.tsx",
     "web/src/app/WorkspacesSettings.tsx"
+  ],
+  "Workspaces, projects and labels": [
+    "web/src/app/away/AwayDialog.tsx"
   ],
   "Workspaces, their members, groups and invite links": [
     "web/src/app/settingsSections.ts"

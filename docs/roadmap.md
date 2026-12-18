@@ -62,6 +62,7 @@ Why each milestone exists, and the order inside it, is in [ROADMAP.md](../ROADMA
 | `agent-accounts` | Human-owned, non-interactive agent accounts that authenticate with `agent`-scoped tokens, join shared projects as assignable members, and stay within a task-and-comment capability ceiling | In progress (7 of 8) |
 | `ai-settings-clarity` | Settings → AI starts from what you want to do: an overview of the assistant, AI apps and agent accounts, "What AI may do" wherever access is given, a guided New agent, and plain names | Shipped in 1.18 |
 | `a2a-dispatch` | Outbound A2A v1.0 delegation of tasks assigned to an agent account, with status polling, results written back as comments, human follow-up replies, and cancellation | In progress (19 of 20) |
+| `away-workspaces` | Away covers whole workspaces, and with Only, Pause reminders holds only the covered tasks' reminders and notifications | In progress (13 of 13) |
 
 ## Next
 

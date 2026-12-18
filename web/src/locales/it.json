@@ -7740,7 +7740,6 @@
   "Nothing repeats in these days": "Nulla si ripete in questi giorni",
   "Pause reminders": "Metti in pausa i promemoria",
   "Projects and labels": "Progetti ed etichette",
-  "Repeating tasks": "Attività ricorrenti",
   "Search projects and labels": "Cerca progetti ed etichette",
   "Set away": "Imposta assenza",
   "Skips {occurrences, plural, one {# occurrence} other {# occurrences}} of {series, plural, one {# repeating task} other {# repeating tasks}}": "Salta {occurrences, plural, one {# occorrenza} other {# occorrenze}} di {series, plural, one {# attività ricorrente} other {# attività ricorrenti}}",
@@ -8299,5 +8298,8 @@
   "Introduction": "Introduzione",
   "App colour": "Colore dell’app",
   "Use the app colour": "Usa il colore dell’app",
-  "The name beside the logo is one line.": "Il nome accanto al logo sta su una riga."
+  "The name beside the logo is one line.": "Il nome accanto al logo sta su una riga.",
+  "Workspaces, projects and labels": "Spazi di lavoro, progetti ed etichette",
+  "Search workspaces, projects and labels": "Cerca spazi di lavoro, progetti ed etichette",
+  "Applies to": "Si applica a"
 }

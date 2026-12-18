@@ -1,6 +1,7 @@
-// The Away dialog (OpenSpec change away-periods, design D2, D4): the period, what
-// it covers, whether reminders pause, and what it will do before Set away. Loaded
-// on first use from Today's menu or the palette.
+// The Away dialog (OpenSpec changes away-periods, design D2, D4, and
+// away-workspaces, design D6): the period, what it covers (with two or more
+// workspaces, a workspace too), whether reminders pause, and what it will do
+// before Set away. Loaded on first use from Today's menu or the palette.
 import { type FormEvent, useEffect, useId, useMemo, useState } from 'react'
 import { awayDays, MAX_AWAY_DAYS } from '../../lib/away'
 import type { AwayInput } from '../../lib/awayActions'
@@ -8,12 +9,15 @@ import type { AwaySeriesRow } from '../../lib/awayPlan'
 import { addDaysISO, formatDueLong } from '../../lib/dates'
 import { t } from '../../lib/i18n'
 import { useAction } from '../../lib/useAction'
-import { useLabels, useProjects } from '../../lib/localData'
+import { useLabels, useProjects, useWorkspaceState } from '../../lib/localData'
+import type { Workspace } from '../../lib/types'
+import { workspaceLabel } from '../../lib/workspaces'
 import { Button, Combobox, Dialog, DialogFooter, Field, Input, LabelChip, SegmentedControl, Switch } from '../../ui'
 import { showUndoToast } from '../bulk/toastStore'
+import { WorkspaceMark } from '../WorkspaceMark'
 import { useToday, useViewerZone } from '../useViews'
 
-type Pick = { id: string; name: string; color: string; kind: 'project' | 'label' }
+type Pick = { id: string; name: string; color: string; kind: 'workspace' | 'project' | 'label'; workspace?: Workspace }
 
 const actions = () => import('../../lib/awayActions')
 
@@ -39,15 +43,20 @@ export default function AwayDialog({ onDone }: { onDone: () => void }) {
   const { busy, act } = useAction()
   const projects = useProjects()
   const labels = useLabels()
+  const workspaces = useWorkspaceState().list
+  // A workspace is a choice only when there is more than one (away-workspaces D6).
+  const several = workspaces.length > 1
   const source = useMemo<Pick[]>(() => [
+    ...(several ? workspaces.map((w) => ({ id: `workspace:${w.id}`, name: workspaceLabel(w.name, w.default), color: w.color || 'var(--color-faint)', kind: 'workspace' as const, workspace: w })) : []),
     ...projects.filter((p) => !p.deleted_at).map((p) => ({ id: `project:${p.id}`, name: p.name, color: p.color, kind: 'project' as const })),
     ...labels.filter((l) => !l.deleted_at).map((l) => ({ id: `label:${l.id}`, name: l.name, color: l.color, kind: 'label' as const })),
-  ], [projects, labels])
+  ], [several, workspaces, projects, labels])
   const error = rangeError(from, to)
   const input = useMemo<AwayInput>(() => ({
     from, to, quiet,
     scope: only === 'all' ? { all: true } : {
       all: false,
+      workspaces: picked.filter((k) => k.startsWith('workspace:')).map((k) => k.slice(10)),
       projects: picked.filter((k) => k.startsWith('project:')).map((k) => k.slice(8)),
       labels: picked.filter((k) => k.startsWith('label:')).map((k) => k.slice(6)),
     },
@@ -87,17 +96,20 @@ export default function AwayDialog({ onDone }: { onDone: () => void }) {
           </Field>
         </div>
         <div>
-          <SegmentedControl label={t('Repeating tasks')} value={only} onChange={setOnly} data-away-scope
+          <SegmentedControl label={t('Applies to')} value={only} onChange={setOnly} data-away-scope
             options={[{ id: 'all', label: t('Everything') }, { id: 'only', label: t('Only') }]} />
         </div>
         {only === 'only' && (
           <div className="space-y-2">
-            <Combobox label={t('Projects and labels')} placeholder={t('Search projects and labels')} source={source} multiple selected={picked}
-              getKey={(s) => s.id} getLabel={(s) => s.name} getSecondary={(s) => (s.kind === 'project' ? t('Project') : t('Label'))}
+            <Combobox label={several ? t('Workspaces, projects and labels') : t('Projects and labels')}
+              placeholder={several ? t('Search workspaces, projects and labels') : t('Search projects and labels')} source={source} multiple selected={picked}
+              getKey={(s) => s.id} getLabel={(s) => s.name} getSecondary={(s) => (s.kind === 'workspace' ? t('Workspace') : s.kind === 'project' ? t('Project') : t('Label'))}
+              renderLeading={several ? (s) => (s.workspace ? <WorkspaceMark workspace={s.workspace} size={16} /> : null) : undefined}
               rankContext="away:scope" onPick={toggle} />
             {chosen.length > 0 && (
               <div className="flex flex-wrap gap-1" data-away-chosen>
-                {chosen.map((s) => <LabelChip key={s.id} name={s.name} color={s.color} onRemove={() => toggle(s)} />)}
+                {chosen.map((s) => <LabelChip key={s.id} name={s.name} color={s.color} onRemove={() => toggle(s)}
+                  leading={s.workspace ? <WorkspaceMark workspace={s.workspace} size={16} /> : undefined} />)}
               </div>
             )}
           </div>
